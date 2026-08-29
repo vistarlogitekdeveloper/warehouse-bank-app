@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Zone {
+  NRW // North Region Warehouse
+  WRW // West Region Warehouse
+  SRW // South Region Warehouse
+  ERW // East Region Warehouse
+  CRW // Central Region Warehouse
+}
+
+model Warehouse {
+  id                    String           @id @default(uuid())
+  code                  String           @unique
+  name                  String
+  zone                  Zone             @default(NRW)
+  
+  // 1 & 2: Location
+  state                 String
+  district              String
+  // 3: Detailed Address
+  detailedAddress       String
+  // 4: Google Location Link / Coordinates
+  googleLocation        String
+  
+  // 5: Warehouse Photos (minimum 6 required)
+  photos                WarehousePhoto[]
+  
+  // 6 & 7: Space parameters (sq. ft.)
+  totalSize             Float
+  availableSpace        Float
+  
+  // 8 & 9: Contacts
+  ownerName             String
+  ownerContact          String
+  brokerName            String?
+  brokerContact         String?
+  
+  // 10: Compliance
+  fireNoc               Boolean          @default(false)
+  
+  // 11 & 12: Crane features
+  craneAvailable        Boolean          @default(false)
+  craneCapacityTons     Float?
+  suitableForCrane      Boolean          @default(false)
+  
+  // 13, 14, 15: Loading & Infrastructure
+  noOfShutters          Int              @default(0)
+  noOfDocks             Int              @default(0)
+  noOfDockLevelers      Int              @default(0)
+  floorLoadCapacity     Float?
+  
+  // 16: Office Setup
+  officeSetupAvailable  Boolean          @default(false)
+  officeAreaSqFt        Float?
+  
+  // Metadata & Audit
+  notes                 String?
+  status                String           @default("ACTIVE") // ACTIVE, LEASED, UNDER_MAINTENANCE
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([state, district])
+  @@index([zone])
+  @@index([totalSize, availableSpace])
+  @@index([fireNoc, craneAvailable])
+}
+
+model WarehousePhoto {
+  id          String    @id @default(uuid())
+  url         String
+  caption     String?
+  isCover     Boolean   @default(false)
+  orderIndex  Int       @default(0)
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([warehouseId])
+}

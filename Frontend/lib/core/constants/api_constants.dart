@@ -1,19 +1,20 @@
-import 'package:flutter/foundation.dart';
-
 class ApiConstants {
-  // Base URL with platform awareness
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:5000/api';
-    } else if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5000/api';
-    } else {
-      return 'http://localhost:5000/api';
-    }
-  }
+  // Warehouse Bank is a module of the Vistar CRM API, mounted at
+  // `/api/v1/warehouse-bank`. Every path below matches the module's own
+  // routes, so pointing the base URL here is the whole migration from the
+  // old standalone backend.
+  static const String _prodBase =
+      'https://api.vistarlogitek.com/api/v1/warehouse-bank';
+
+  // Build-time override, e.g. to point at a locally running CRM:
+  //   flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:4099/api/v1/warehouse-bank
+  static const String _override = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;
 
   static String get warehouses => '$baseUrl/warehouses';
   static String get dashboardStats => '$baseUrl/dashboard/stats';
   static String get uploadPhotos => '$baseUrl/upload/photos';
   static String get geoMetadata => '$baseUrl/geo/metadata';
+  static String get health => '$baseUrl/health';
 }

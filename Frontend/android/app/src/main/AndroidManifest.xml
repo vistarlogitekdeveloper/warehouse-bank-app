@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the Vistar API. Flutter only adds INTERNET to debug and
+         profile builds, so a release build needs it here. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="warehouse_bank_app"
+        android:label="Vistar Warehouse Bank"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

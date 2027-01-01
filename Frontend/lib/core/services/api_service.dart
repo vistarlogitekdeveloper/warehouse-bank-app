@@ -2,9 +2,20 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:mime/mime.dart';
 import '../constants/api_constants.dart';
 import '../models/warehouse_model.dart';
 import '../models/dashboard_stats_model.dart';
+
+/// A photo upload that did not happen, in words fit to show the user.
+class UploadException implements Exception {
+  final String message;
+  const UploadException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 class ApiService {
   final http.Client _client = http.Client();
@@ -120,17 +131,24 @@ class ApiService {
       final request = http.MultipartRequest('POST', uri);
 
       for (final file in files) {
+        // The server takes a part only if it says it is an image; left unsaid,
+        // it goes as a generic file and the whole upload is refused.
+        final type = MediaType.parse(
+          lookupMimeType(file.name, headerBytes: file.bytes) ?? 'application/octet-stream',
+        );
         if (file.bytes != null) {
           request.files.add(http.MultipartFile.fromBytes(
             'photos',
             file.bytes!,
             filename: file.name,
+            contentType: type,
           ));
         } else if (file.path != null && !kIsWeb) {
           request.files.add(await http.MultipartFile.fromPath(
             'photos',
             file.path!,
             filename: file.name,
+            contentType: type,
           ));
         }
       }
@@ -143,22 +161,21 @@ class ApiService {
         final List photosList = decoded['photos'] ?? [];
         return photosList.map((p) => p['url'].toString()).toList();
       } else {
-        throw Exception('Server upload failed: ${response.statusCode}');
+        throw UploadException(_uploadRefusal(response));
       }
-    } catch (e) {
-      if (kDebugMode) print('Upload API failed, falling back to base64 data URIs: $e');
-      // Fallback: convert files to data URI so user is NEVER blocked
-      final results = <String>[];
-      for (final file in files) {
-        if (file.bytes != null) {
-          final b64 = base64Encode(file.bytes!);
-          final ext = file.extension?.toLowerCase() ?? 'jpg';
-          final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
-          results.add('data:$mime;base64,$b64');
-        }
-      }
-      if (results.isNotEmpty) return results;
+    } on UploadException {
       rethrow;
+    } catch (e) {
+      if (kDebugMode) print('Upload failed: $e');
+      throw const UploadException('Cannot reach the server. Check your connection and try again.');
+    }
+  }
+
+  String _uploadRefusal(http.Response response) {
+    try {
+      return jsonDecode(response.body)['error']['message'] as String;
+    } catch (_) {
+      return 'The server did not accept the photos (${response.statusCode}). Try again.';
     }
   }
 

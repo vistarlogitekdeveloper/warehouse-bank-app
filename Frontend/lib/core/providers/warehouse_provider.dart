@@ -5,7 +5,21 @@ import '../models/warehouse_model.dart';
 import '../services/api_service.dart';
 
 class WarehouseProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  // A request can finish after sign-out has thrown this provider away.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   List<WarehouseModel> _warehouses = [];
   bool _isLoading = false;
@@ -71,7 +85,7 @@ class WarehouseProvider with ChangeNotifier {
       _suitableForCraneFilter != null ||
       _officeFilter != null;
 
-  WarehouseProvider() {
+  WarehouseProvider([ApiService? apiService]) : _apiService = apiService ?? ApiService() {
     loadGeoMetadata();
     loadWarehouses();
   }

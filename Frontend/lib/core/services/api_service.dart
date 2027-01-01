@@ -7,7 +7,9 @@ import '../models/warehouse_model.dart';
 import '../models/dashboard_stats_model.dart';
 
 class ApiService {
-  final http.Client _client = http.Client();
+  final http.Client _client;
+
+  ApiService({http.Client? client}) : _client = client ?? http.Client();
 
   // 1. Fetch Warehouses with query filters
   Future<List<WarehouseModel>> getWarehouses({
@@ -135,7 +137,7 @@ class ApiService {
         }
       }
 
-      final streamedResponse = await request.send();
+      final streamedResponse = await _client.send(request);
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 201 || response.statusCode == 200) {

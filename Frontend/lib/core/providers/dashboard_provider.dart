@@ -3,7 +3,21 @@ import '../models/dashboard_stats_model.dart';
 import '../services/api_service.dart';
 
 class DashboardProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  // A request can finish after sign-out has thrown this provider away.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   DashboardStatsModel? _stats;
   bool _isLoading = false;
@@ -13,7 +27,7 @@ class DashboardProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  DashboardProvider() {
+  DashboardProvider([ApiService? apiService]) : _apiService = apiService ?? ApiService() {
     loadStats();
   }
 

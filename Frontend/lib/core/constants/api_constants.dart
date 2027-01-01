@@ -10,7 +10,12 @@ class ApiConstants {
   //   flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:4099/api/v1/warehouse-bank
   static const String _override = String.fromEnvironment('API_BASE_URL');
 
-  static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;
+  static String get baseUrl =>
+      (_override.isNotEmpty ? _override : _prodBase).replaceAll(RegExp(r'/+$'), '');
+
+  // Accounts come from the Client Entry Portal, beside this module on the same
+  // API: .../api/v1/cep/auth/login.
+  static String get signIn => Uri.parse(baseUrl).resolve('cep/auth/login').toString();
 
   static String get warehouses => '$baseUrl/warehouses';
   static String get dashboardStats => '$baseUrl/dashboard/stats';

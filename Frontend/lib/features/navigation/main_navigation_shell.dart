@@ -92,10 +92,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                   ),
                 ],
               ),
-              actions: const [
-                Padding(
-                  padding: EdgeInsets.only(right: 8.0),
-                  child: VistarThemeSwitcher(isCompact: true),
+              actions: [
+                const VistarThemeSwitcher(isCompact: true),
+                IconButton(
+                  tooltip: 'Sign Out',
+                  icon: Icon(Icons.logout_rounded, size: 20, color: VistarTokens.getText3(context)),
+                  onPressed: auth.logout,
                 ),
               ],
             ),
@@ -317,7 +319,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              user?.name ?? 'Operations Staff',
+                              user?.name ?? '',
                               style: VistarTokens.body(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
@@ -326,7 +328,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              user?.roleDisplayName ?? 'Operations Manager',
+                              user?.roleDisplayName ?? '',
                               style: VistarTokens.body(
                                 fontSize: 10.5,
                                 color: VistarTokens.pink,
@@ -338,7 +340,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         ),
                       ),
                       PopupMenuButton<String>(
-                        tooltip: 'Account & Roles',
+                        tooltip: 'Account',
                         icon: Icon(Icons.more_vert_rounded, size: 18, color: VistarTokens.getText3(context)),
                         color: VistarTokens.getSurface2(context),
                         shape: RoundedRectangleBorder(
@@ -346,56 +348,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           side: BorderSide(color: VistarTokens.getLine(context)),
                         ),
                         itemBuilder: (ctx) => [
-                          const PopupMenuItem(
-                            enabled: false,
-                            child: Text(
-                              'SWITCH ROLE',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: VistarTokens.txt3),
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'role_ops',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 16,
-                                  color: user?.role == UserRole.operationsManager ? VistarTokens.pink : Colors.transparent,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text('Operations Manager'),
-                              ],
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'role_admin',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 16,
-                                  color: user?.role == UserRole.superAdmin ? VistarTokens.pink : Colors.transparent,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text('Super Admin'),
-                              ],
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'role_auditor',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 16,
-                                  color: user?.role == UserRole.warehouseAuditor ? VistarTokens.pink : Colors.transparent,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text('Warehouse Auditor'),
-                              ],
-                            ),
-                          ),
-                          const PopupMenuDivider(),
                           const PopupMenuItem(
                             value: 'logout',
                             child: Row(
@@ -408,15 +360,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                           ),
                         ],
                         onSelected: (val) {
-                          if (val == 'role_ops') {
-                            auth.switchRole(UserRole.operationsManager);
-                          } else if (val == 'role_admin') {
-                            auth.switchRole(UserRole.superAdmin);
-                          } else if (val == 'role_auditor') {
-                            auth.switchRole(UserRole.warehouseAuditor);
-                          } else if (val == 'logout') {
-                            auth.logout();
-                          }
+                          if (val == 'logout') auth.logout();
                         },
                       ),
                     ],

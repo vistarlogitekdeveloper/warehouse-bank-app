@@ -14,9 +14,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailCtrl = TextEditingController(text: 'operations@vistar.in');
-  final TextEditingController _passwordCtrl = TextEditingController(text: '••••••••');
-  UserRole _selectedRole = UserRole.operationsManager;
+  final TextEditingController _emailCtrl = TextEditingController();
+  final TextEditingController _passwordCtrl = TextEditingController();
   bool _rememberMe = true;
 
   @override
@@ -26,14 +25,14 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() async {
+  void _handleLogin({String? role}) async {
     if (_formKey.currentState!.validate()) {
-      final auth = context.read<AuthProvider>();
-      await auth.login(
-        email: _emailCtrl.text.trim(),
-        password: _passwordCtrl.text.trim(),
-        role: _selectedRole,
-      );
+      await context.read<AuthProvider>().login(
+            email: _emailCtrl.text.trim(),
+            password: _passwordCtrl.text,
+            role: role,
+            remember: _rememberMe,
+          );
     }
   }
 
@@ -62,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 // 2) Right Form Panel (0.95fr)
                 Expanded(
                   flex: 9,
-                  child: _buildRightFormPanel(auth.isLoading),
+                  child: _buildRightFormPanel(auth),
                 ),
               ],
             );
@@ -75,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     _buildMobileBrandHeader(),
                     const SizedBox(height: 24),
-                    _buildRightFormPanel(auth.isLoading, isMobile: true),
+                    _buildRightFormPanel(auth, isMobile: true),
                   ],
                 ),
               ),
@@ -183,6 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: VistarTokens.display(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
+                            color: VistarTokens.getText(context),
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -213,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: VistarTokens.display(
                           fontSize: 34,
                           fontWeight: FontWeight.w800,
-                          color: VistarTokens.txt,
+                          color: VistarTokens.getText(context),
                           letterSpacing: -0.8,
                         ),
                         children: [
@@ -236,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Comprehensive property management, space banking, 16-point compliance audits, and instant broker-owner connectivity.',
                       style: VistarTokens.body(
                         fontSize: 15,
-                        color: VistarTokens.txt2,
+                        color: VistarTokens.getText2(context),
                         height: 1.5,
                       ),
                     ),
@@ -303,9 +303,9 @@ class _LoginScreenState extends State<LoginScreen> {
           height: 56,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: VistarTokens.surface,
+            color: VistarTokens.getSurface(context),
             borderRadius: BorderRadius.circular(VistarTokens.r),
-            border: Border.all(color: VistarTokens.line),
+            border: Border.all(color: VistarTokens.getLine(context)),
           ),
           child: Image.asset(VistarTokens.logoMark, fit: BoxFit.contain),
         ),
@@ -315,6 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
           style: VistarTokens.display(
             fontSize: 22,
             fontWeight: FontWeight.w800,
+            color: VistarTokens.getText(context),
           ),
         ),
         Text(
@@ -325,7 +326,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildRightFormPanel(bool isLoading, {bool isMobile = false}) {
+  Widget _buildRightFormPanel(AuthProvider auth, {bool isMobile = false}) {
     return Container(
       color: isMobile ? Colors.transparent : VistarTokens.getBg2(context),
       alignment: Alignment.center,
@@ -387,7 +388,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Select your operational role and credentials below.',
+                  'Use your Client Entry Portal email and password.',
                   style: VistarTokens.body(
                     fontSize: 13,
                     color: VistarTokens.txt3,
@@ -395,22 +396,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
 
                 const SizedBox(height: 24),
-
-                // Role Picker Grid
-                Text(
-                  'SELECT ROLE',
-                  style: VistarTokens.body(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: VistarTokens.txt3,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                _buildRolePickerGrid(),
-
-                const SizedBox(height: 20),
 
                 // Email Field
                 VistarTextField(
@@ -430,129 +415,82 @@ class _LoginScreenState extends State<LoginScreen> {
                   hintText: '••••••••',
                   obscureText: true,
                   prefixIcon: const Icon(Icons.lock_outline_rounded, color: VistarTokens.txt3, size: 18),
-                  validator: (v) => (v == null || v.length < 4) ? 'Please enter your password' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? 'Please enter your password' : null,
                 ),
 
                 const SizedBox(height: 14),
 
-                // Remember Me & Forgot
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => _rememberMe = !_rememberMe),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: _rememberMe,
-                            activeColor: VistarTokens.pink,
-                            onChanged: (val) => setState(() => _rememberMe = val ?? true),
-                          ),
-                          Text(
-                            'Remember session',
-                            style: VistarTokens.body(fontSize: 12.5, color: VistarTokens.txt2),
-                          ),
-                        ],
+                InkWell(
+                  onTap: () => setState(() => _rememberMe = !_rememberMe),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        value: _rememberMe,
+                        activeColor: VistarTokens.pink,
+                        onChanged: (val) => setState(() => _rememberMe = val ?? true),
                       ),
-                    ),
-                    Text(
-                      'Forgot password?',
-                      style: VistarTokens.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: VistarTokens.pink,
+                      Text(
+                        'Remember session',
+                        style: VistarTokens.body(fontSize: 12.5, color: VistarTokens.getText2(context)),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
-                const SizedBox(height: 24),
+                if (auth.errorMessage != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: VistarTokens.bad.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(VistarTokens.rSm),
+                      border: Border.all(color: VistarTokens.bad.withValues(alpha: 0.5)),
+                    ),
+                    child: Text(
+                      auth.errorMessage!,
+                      style: VistarTokens.body(fontSize: 12.5, color: VistarTokens.getText(context)),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 20),
 
                 // Primary Sign In Button
                 VistarButton(
                   label: 'Sign In to Warehouse Bank',
                   width: double.infinity,
-                  isLoading: isLoading,
+                  isLoading: auth.isLoading,
                   icon: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
                   onPressed: _handleLogin,
                 ),
 
-                const SizedBox(height: 20),
-
-                // Demo Quick-Fill Helper
-                Center(
-                  child: Text(
-                    'Demo Instance • Switch roles anytime from sidebar',
-                    style: VistarTokens.body(fontSize: 11.5, color: VistarTokens.txt3),
+                // One email can hold several roles; the server asks which.
+                if (auth.roleChoices != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'This account has more than one role. Continue as:',
+                    style: VistarTokens.body(fontSize: 12.5, color: VistarTokens.getText2(context)),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final role in auth.roleChoices!)
+                        OutlinedButton(
+                          onPressed: auth.isLoading ? null : () => _handleLogin(role: role),
+                          child: Text(role),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildRolePickerGrid() {
-    final roles = [
-      {'role': UserRole.operationsManager, 'label': 'Operations Mgr', 'desc': 'Manage & Edit'},
-      {'role': UserRole.superAdmin, 'label': 'Super Admin', 'desc': 'Full Access'},
-      {'role': UserRole.warehouseAuditor, 'label': 'Auditor', 'desc': 'View Only'},
-    ];
-
-    return Row(
-      children: roles.map((r) {
-        final role = r['role'] as UserRole;
-        final isSelected = _selectedRole == role;
-
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: InkWell(
-              onTap: () => setState(() => _selectedRole = role),
-              borderRadius: BorderRadius.circular(VistarTokens.rSm),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                decoration: BoxDecoration(
-                  gradient: isSelected ? VistarTokens.ribbon : null,
-                  color: isSelected ? null : VistarTokens.surface,
-                  borderRadius: BorderRadius.circular(VistarTokens.rSm),
-                  border: Border.all(
-                    color: isSelected ? Colors.transparent : VistarTokens.line,
-                    width: 1,
-                  ),
-                  boxShadow: isSelected ? VistarTokens.buttonGlow : null,
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      r['label'] as String,
-                      style: VistarTokens.body(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: isSelected ? Colors.white : VistarTokens.txt,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      r['desc'] as String,
-                      style: VistarTokens.body(
-                        fontSize: 10,
-                        color: isSelected ? Colors.white.withValues(alpha: 0.85) : VistarTokens.txt3,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      }).toList(),
     );
   }
 }
